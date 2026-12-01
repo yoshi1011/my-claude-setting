@@ -10,9 +10,10 @@ template/
 ├── CLAUDE.md                 # プロジェクト指示のテンプレート（TODO を書き換える）
 ├── .gitignore.claude         # プロジェクトの .gitignore に追記する内容
 └── .claude/
-    ├── settings.json         # 権限設定、レビュアーの ON/OFF、orchestrator をサブエージェントとして呼ばせない hook の登録
+    ├── settings.json         # 権限設定、レビュアーの ON/OFF、hook の登録
     ├── hooks/
-    │   └── block-orchestrator-subagent.sh # orchestrator をサブエージェントとして起動しようとしたら拒否する
+    │   ├── block-orchestrator-subagent.sh # orchestrator をサブエージェントとして起動しようとしたら拒否する
+    │   └── check-ask-question-context.py  # 本文に中身を書かずに「上の案でよいですか？」と質問しようとしたら拒否する
     ├── commands/
     │   └── spec.md                # /spec <テーマ> で spec-interview を開始する
     ├── agents/
@@ -102,6 +103,16 @@ python3 scripts/package_skills.py
 
 - 元のスキルファイルは変更しません。
 - `disable-model-invocation` など Claude Code 固有の frontmatter キーは、パッケージ内の SKILL.md からのみ取り除きます（アップロード時のエラーを避けるため）。
+
+### 「上の案が見えない」を防ぐ hook
+
+spec-interview・request-interview では、Claude が案や表を思考（thinking）の中や Document にだけ書き、本文に出さないまま AskUserQuestion で「上の案でよいですか？」と聞いてしまうことがあります。ユーザーには案が見えないため、「見えないので表示して」と聞き返すことになります。
+
+スキルの文面で「質問の前に本文で中身を見せる」ように指示したうえで、念のため `hooks/check-ask-question-context.py` で機械的にも防いでいます。質問文や見出しが「上の」「上記」「下の案」などで本文を指しているのに、ユーザーが最後に入力してから出力した本文が 100 文字未満なら、AskUserQuestion を拒否し、先に本文で中身を書くよう Claude に伝えます。記録ファイルが読めないなど判定できないときは通します。
+
+- `python3` で動きます（追加のパッケージは不要です）。
+- `.skill` で Claude Desktop / claude.ai に取り込んだスキルには hook は含まれません。hook が効くのは、この `settings.json` を使う Claude Code のセッションだけです。
+- テストは `python3 -m unittest discover -s tests -t .` で実行できます。
 
 ## 要求ヒアリングから仕様設計への引き継ぎ
 
