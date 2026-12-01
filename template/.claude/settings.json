@@ -50,6 +50,15 @@
             "command": "bash \"$CLAUDE_PROJECT_DIR/.claude/hooks/block-orchestrator-subagent.sh\""
           }
         ]
+      },
+      {
+        "matcher": "AskUserQuestion",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3 \"$CLAUDE_PROJECT_DIR/.claude/hooks/check-ask-question-context.py\""
+          }
+        ]
       }
     ]
   }
